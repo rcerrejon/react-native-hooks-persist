@@ -1,13 +1,8 @@
-type Value<T> = { [fieldKey: string]: T };
+import { PersistApi } from './createStatePersist';
 
-function setStore<T>(dbName: string, fieldKey: string, fieldValue: T): void;
-
-export function useStatePersist<T>(
-  dbName: string,
-  fieldKey: string,
-  fieldValue: T
-): [Value<T>, setStore];
-
-export function removeStatePersist(dbName: string, fieldKey: string): void;
-
-export function debugStatePersist(dbName: string): void;
+export const useStatePersist: PersistApi['useStatePersist'];
+export const getStatePersist: PersistApi['getStatePersist'];
+export const setStatePersist: PersistApi['setStatePersist'];
+export const removeStatePersist: PersistApi['removeStatePersist'];
+export const clearStatePersist: PersistApi['clearStatePersist'];
+export const debugStatePersist: PersistApi['debugStatePersist'];
