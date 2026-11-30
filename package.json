@@ -3,6 +3,31 @@
   "version": "1.0.3",
   "description": "React Native Hooks Persist with Async Storage",
   "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "createStatePersist.js",
+    "createStatePersist.d.ts",
+    "react-native-hooks-persist.podspec"
+  ],
+  "scripts": {
+    "test": "node --test test/persist.test.js && tsc --strict --noEmit --lib es2015 test/api.ts"
+  },
+  "peerDependencies": {
+    "@react-native-community/async-storage": "1.x",
+    "react": ">=16.8.0"
+  },
+  "peerDependenciesMeta": {
+    "@react-native-community/async-storage": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "react": "18.3.1",
+    "react-test-renderer": "18.3.1",
+    "typescript": "5.9.3"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rcerrejon/react-native-hooks-persist.git"
