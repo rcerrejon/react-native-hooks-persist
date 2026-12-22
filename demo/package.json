@@ -13,7 +13,7 @@
     "react-native-hooks-persist": "^1.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.4.4",
+    "@babel/core": "^7.29.6",
     "@babel/runtime": "^7.4.4",
     "babel-jest": "^24.7.1",
     "jest": "^24.7.1",
