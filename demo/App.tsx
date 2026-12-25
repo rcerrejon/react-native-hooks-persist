@@ -12,15 +12,18 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { createStatePersist } from 'react-native-hooks-persist/createStatePersist';
-import { Icon, StorageArt } from './Artwork';
+import { Icon } from './Icon';
 
 const { useStatePersist, removeStatePersist, clearStatePersist, debugStatePersist } =
   createStatePersist(AsyncStorage);
 const db = 'globalStorage';
-const colors = { Red: '#ef4b54', Green: '#13ad79', Blue: '#3382ff', Black: '#19192c' };
-const purple = '#5c42de';
-const ink = '#191b33';
-const muted = '#656880';
+const colors = { Red: '#ef5963', Green: '#1aae83', Blue: '#417df6', Black: '#232738' };
+const surface = '#e8eef5';
+const accent = '#5656cc';
+const ink = '#313c54';
+const muted = '#596981';
+const raised = '-6px -6px 12px #ffffff, 6px 6px 12px #c5cfdc';
+const inset = 'inset 4px 4px 8px #c1ccda, inset -4px -4px 8px #ffffff';
 
 export default function App() {
   const [attempt, setAttempt] = useState(0);
@@ -65,38 +68,28 @@ function Demo({ retry }: { retry: () => void }) {
   const color = (Object.keys(colors) as Array<keyof typeof colors>).find(
     (key) => key === record.color
   );
-  const status = busy
-    ? 'Working…'
-    : error || failure
-      ? 'Storage error'
-      : ready
-        ? 'Saved locally'
-        : 'Loading…';
+  const combined = number === 4 && color === 'Black';
 
   return (
     <>
-      <View style={styles.row}>
-        <View style={styles.inline}>
-          <View style={styles.logo}>
-            <Icon name="layers" color="white" size={23} />
-          </View>
-          <Text accessibilityRole="header" style={styles.title}>
-            Hooks Persist
-          </Text>
-        </View>
-        <View style={styles.inline} accessibilityLiveRegion="polite">
-          <View
-            style={[
-              styles.dot,
-              {
-                backgroundColor:
-                  error || failure ? '#d93742' : busy || !ready ? muted : '#12aa76',
-              },
-            ]}
-          />
-          <Text style={styles.status}>{status}</Text>
-        </View>
+      <View style={styles.header}>
+        <Icon name="layers" color={accent} size={27} />
+        <Text accessibilityRole="header" style={styles.title}>
+          Hooks Persist
+        </Text>
+        {ready && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Storage inspector"
+            aria-expanded={expanded}
+            onPress={() => setExpanded(!expanded)}
+            style={({ pressed }) => [styles.tool, (expanded || pressed) && styles.sunken]}
+          >
+            <Icon name={expanded ? 'close' : 'code'} color={expanded ? accent : muted} />
+          </Pressable>
+        )}
       </View>
+
       {failure ? (
         <Text accessibilityRole="alert" style={styles.failure}>
           {failure}
@@ -104,69 +97,93 @@ function Demo({ retry }: { retry: () => void }) {
       ) : null}
       {!ready ? (
         error ? (
-          <View style={styles.card}>
-            <Text accessibilityRole="alert" style={styles.heading}>
+          <View style={styles.controls}>
+            <Text accessibilityRole="alert" style={styles.failure}>
               Could not load saved state.
-            </Text>
-            <Text style={styles.caption}>
-              Retry or delete this demo’s stored record to start over.
             </Text>
             <Pressable
               accessibilityRole="button"
               disabled={busy}
-              style={styles.primary}
+              style={styles.action}
               onPress={retry}
             >
-              <Text style={styles.primaryLabel}>Retry</Text>
+              <Text style={styles.actionText}>Retry</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               disabled={busy}
-              style={styles.center}
+              style={styles.link}
               onPress={() => run(() => clearStatePersist(db), 'Could not delete the record.')}
             >
               <Text style={styles.failure}>Delete demo record</Text>
             </Pressable>
           </View>
         ) : (
-          <ActivityIndicator size="large" color={purple} />
+          <ActivityIndicator size="large" color={accent} />
         )
       ) : (
         <>
-          <View style={styles.hero}>
-            <View style={styles.art}>
-              <StorageArt color={color && colors[color]} />
+          {expanded && (
+            <View style={styles.inspector}>
+              <Text style={styles.caption}>{db}</Text>
+              <Text selectable style={styles.code}>
+                {JSON.stringify(record, null, 2)}
+              </Text>
+              {__DEV__ && (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  style={styles.link}
+                  onPress={() => run(() => debugStatePersist(db), 'Could not inspect storage.')}
+                >
+                  <Text style={styles.actionText}>Log field count</Text>
+                </Pressable>
+              )}
             </View>
-            <View style={styles.summary} accessibilityLiveRegion="polite">
-              <Text style={styles.heroTitle}>Saved state</Text>
-              <View style={styles.summaryLine}>
-                <Text style={styles.label}>Number</Text>
-                <Text style={styles.value}>{number ?? 'None'}</Text>
-              </View>
-              <View style={styles.summaryLine}>
-                <Text style={styles.label}>Color</Text>
-                <View style={styles.inline}>
-                  {color && (
-                    <View style={[styles.swatch, { backgroundColor: colors[color] }]} />
+          )}
+
+          <View
+            style={styles.dial}
+            accessible
+            accessibilityRole="image"
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={`${number ?? 'No number'}, ${color ?? 'No color'}. ${busy ? 'Working' : failure ? 'Storage error' : 'Saved'}`}
+          >
+            <View style={styles.groove}>
+              <View style={[styles.face, { borderColor: color ? colors[color] : '#cdd8e6' }]}>
+                <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  maxFontSizeMultiplier={1.2}
+                  style={styles.readout}
+                >
+                  {number ?? '–'}
+                </Text>
+                <View style={styles.status}>
+                  {busy ? (
+                    <ActivityIndicator color={accent} />
+                  ) : failure ? null : (
+                    <>
+                      <Icon name="check" color={muted} size={16} />
+                      <Text style={styles.caption}>Saved</Text>
+                    </>
                   )}
-                  <Text style={styles.value}>{color ?? 'None'}</Text>
                 </View>
               </View>
             </View>
           </View>
 
-          <View style={styles.card}>
+          <View style={styles.controls}>
             <Choices
-              label="Number"
+              label="number"
               options={[1, 2, 3]}
               selected={number}
               busy={busy}
               select={(n) => run(() => setValue(db, 'buttonSelected', n))}
               remove={() => run(() => removeStatePersist(db, 'buttonSelected'))}
             />
-            <View style={styles.divider} />
             <Choices
-              label="Color"
+              label="color"
               options={['Red', 'Green', 'Blue']}
               selected={color}
               busy={busy}
@@ -175,50 +192,19 @@ function Demo({ retry }: { retry: () => void }) {
             />
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Set 4 & Black"
+              aria-pressed={combined}
+              accessibilityState={{ selected: combined }}
               disabled={busy}
-              style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.action, (pressed || combined) && styles.sunken]}
               onPress={() => run(() => setValue(db, { buttonSelected: 4, color: 'Black' }))}
             >
-              <Icon name="layers" color="white" />
-              <Text style={styles.primaryLabel}>Set 4 &amp; Black</Text>
+              <Text style={styles.actionText}>4</Text>
+              <Text style={styles.plus}>+</Text>
+              <View style={styles.black} />
+              <Text style={styles.actionText}>Black</Text>
             </Pressable>
           </View>
-
-          <View style={styles.inspector}>
-            <Pressable
-              accessibilityRole="button"
-              aria-expanded={expanded}
-              style={styles.row}
-              onPress={() => setExpanded(!expanded)}
-            >
-              <View style={styles.inline}>
-                <Icon name="code" color={purple} />
-                <Text style={styles.action}>Storage inspector</Text>
-              </View>
-              <Icon name={expanded ? 'up' : 'down'} color={muted} />
-            </Pressable>
-            {expanded && (
-              <>
-                <Text style={styles.caption}>{db}</Text>
-                <Text selectable style={styles.code}>
-                  {JSON.stringify(record, null, 2)}
-                </Text>
-                {__DEV__ && (
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={busy}
-                    style={styles.center}
-                    onPress={() =>
-                      run(() => debugStatePersist(db), 'Could not inspect storage.')
-                    }
-                  >
-                    <Text style={styles.action}>Log field count to console</Text>
-                  </Pressable>
-                )}
-              </>
-            )}
-          </View>
-          <Text style={styles.caption}>Reload the app to see your selections persist.</Text>
         </>
       )}
     </>
@@ -235,186 +221,144 @@ function Choices({
   select,
   remove,
 }: {
-  label: 'Number' | 'Color';
+  label: 'number' | 'color';
   options: Choice[];
   selected?: Choice | null;
   busy: boolean;
   select: (value: Choice) => void;
   remove: () => void;
 }) {
-  const disabled = busy || selected == null;
   return (
-    <View style={styles.group}>
-      <View style={styles.row}>
-        <View style={styles.inline}>
-          <Icon name={label === 'Number' ? 'hash' : 'drop'} color={purple} />
-          <Text style={styles.heading}>{label}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Remove ${label.toLowerCase()}`}
-          disabled={disabled}
-          onPress={remove}
-          style={({ pressed }) => [styles.remove, (disabled || pressed) && styles.pressed]}
-        >
-          <Icon name="remove" color={muted} size={16} />
-          <Text style={styles.removeLabel}>Remove</Text>
-        </Pressable>
-      </View>
-      <View style={styles.options}>
-        {options.map((option) => {
-          const active = selected === option;
-          return (
-            <Pressable
-              key={option}
-              accessibilityRole="button"
-              accessibilityLabel={String(option)}
-              aria-pressed={active}
-              accessibilityState={{ selected: active }}
-              disabled={busy}
-              onPress={() => select(option)}
-              style={({ pressed }) => [
-                styles.choice,
-                active && styles.active,
-                pressed && styles.pressed,
-              ]}
-            >
-              {typeof option === 'string' && (
-                <View style={[styles.sample, { backgroundColor: colors[option] }]}>
-                  {active && <Icon name="check" color="white" size={15} />}
-                </View>
-              )}
-              <Text
-                style={[
-                  styles.action,
-                  typeof option === 'number' && styles.digit,
-                  active && styles.highlight,
-                ]}
-              >
-                {option}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={styles.row}>
+      {options.map((option) => {
+        const active = selected === option;
+        return (
+          <Pressable
+            key={option}
+            accessibilityRole="button"
+            accessibilityLabel={String(option)}
+            aria-pressed={active}
+            accessibilityState={{ selected: active }}
+            disabled={busy}
+            onPress={() => select(option)}
+            style={({ pressed }) => [styles.key, (active || pressed) && styles.sunken]}
+          >
+            {typeof option === 'number' ? (
+              <Text style={[styles.digit, active && styles.selected]}>{option}</Text>
+            ) : (
+              <View style={[styles.sample, { backgroundColor: colors[option] }]}>
+                {active && <Icon name="check" color="white" size={19} />}
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Remove ${label}`}
+        disabled={busy || selected == null}
+        onPress={remove}
+        style={({ pressed }) => [styles.key, pressed && styles.sunken]}
+      >
+        <Icon name="remove" size={22} color={selected == null ? '#9aa9bd' : muted} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#f5f6fb' },
-  scroll: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 16, paddingVertical: 24 },
-  content: { width: '100%', maxWidth: 504, gap: 18, marginVertical: 'auto' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flexWrap: 'wrap',
-    gap: 6,
-    minHeight: 44,
-  },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logo: {
-    backgroundColor: purple,
-    width: 36,
-    height: 36,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: { fontWeight: '800', color: ink, fontSize: 21, letterSpacing: -0.7 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  status: { fontSize: 13, fontWeight: '500', color: muted },
-  hero: {
+  screen: { flex: 1, backgroundColor: surface },
+  scroll: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 26, paddingVertical: 36 },
+  content: { width: '100%', maxWidth: 350, gap: 42, marginVertical: 'auto' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
+  title: { flex: 1, fontSize: 21, fontWeight: '700', letterSpacing: -0.6, color: ink },
+  tool: {
+    width: 46,
+    height: 46,
     borderRadius: 23,
-    padding: 22,
-    backgroundColor: purple,
-    overflow: 'hidden',
-    justifyContent: 'center',
-    minHeight: 166,
-  },
-  art: { position: 'absolute', right: '2%', width: '43%', height: '100%' },
-  summary: { width: '62%', gap: 12 },
-  heroTitle: {
-    color: 'white',
-    fontSize: 26,
-    letterSpacing: -0.7,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  summaryLine: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
-  label: { color: '#e6e1ff', fontSize: 15, minWidth: 60 },
-  value: { color: 'white', fontWeight: '700', fontSize: 17 },
-  swatch: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: 'white' },
-  card: {
-    padding: 18,
-    paddingTop: 10,
-    gap: 18,
-    borderRadius: 22,
-    backgroundColor: 'white',
-    borderColor: '#e3e5ef',
-    borderWidth: 1,
-  },
-  group: { gap: 6 },
-  heading: { fontSize: 18, fontWeight: '700', color: ink, letterSpacing: -0.4 },
-  remove: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
-  removeLabel: { color: muted, fontSize: 14, fontWeight: '500' },
-  options: { flexDirection: 'row', gap: 9, flexWrap: 'wrap' },
-  choice: {
-    flexGrow: 1,
-    flexBasis: 72,
-    minHeight: 54,
-    gap: 6,
-    flexWrap: 'wrap',
-    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    flexDirection: 'row',
-    borderRadius: 13,
-    backgroundColor: '#f9fafe',
-    borderColor: '#e1e3ef',
-    borderWidth: 1.5,
+    backgroundColor: surface,
+    boxShadow: raised,
   },
-  active: { backgroundColor: '#f0edff', borderColor: purple },
-  sample: {
-    height: 18,
-    width: 18,
-    borderRadius: 9,
+  dial: {
+    alignSelf: 'center',
+    width: 228,
+    height: 228,
+    padding: 14,
+    borderRadius: 114,
+    backgroundColor: surface,
+    boxShadow: '-12px -12px 24px #ffffff, 12px 12px 24px #c1cbd9',
+  },
+  groove: {
+    flex: 1,
+    padding: 9,
+    borderRadius: 100,
+    backgroundColor: surface,
+    boxShadow: inset,
+  },
+  face: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: 91,
+    backgroundColor: surface,
+    borderWidth: 4,
+    boxShadow: raised,
   },
-  action: { color: ink, fontSize: 15, fontWeight: '600' },
-  digit: { fontWeight: '700', fontSize: 20 },
-  highlight: { color: purple },
-  divider: { height: 1, backgroundColor: '#ececf4', marginBottom: -8 },
-  primary: {
-    backgroundColor: ink,
-    borderRadius: 14,
-    minHeight: 52,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 9,
-  },
-  primaryLabel: { fontSize: 16, fontWeight: '600', color: 'white' },
-  pressed: { opacity: 0.55 },
-  inspector: {
-    paddingHorizontal: 18,
-    paddingVertical: 7,
-    gap: 8,
-    backgroundColor: 'white',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#e3e5ef',
-  },
-  center: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
-  code: {
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    padding: 12,
-    borderRadius: 10,
+  readout: {
     color: ink,
-    backgroundColor: '#f5f6fb',
+    fontSize: 78,
+    lineHeight: 88,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
   },
-  caption: { textAlign: 'center', color: muted, fontSize: 14, lineHeight: 21 },
-  failure: { textAlign: 'center', color: '#b32634', fontSize: 15, fontWeight: '600' },
+  status: { flexDirection: 'row', alignItems: 'center', gap: 3, minHeight: 24 },
+  caption: { fontSize: 14, color: muted, fontWeight: '500' },
+  controls: { gap: 23 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 17 },
+  key: {
+    flex: 1,
+    aspectRatio: 1,
+    minHeight: 46,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: surface,
+    boxShadow: raised,
+  },
+  digit: { color: ink, fontSize: 24, fontWeight: '600' },
+  selected: { color: accent, fontWeight: '800' },
+  sample: {
+    width: 29,
+    height: 29,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: 'inset 2px 2px 4px rgba(255,255,255,0.38), inset -2px -2px 4px rgba(0,0,0,0.12)',
+  },
+  action: {
+    flexDirection: 'row',
+    minHeight: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    borderRadius: 21,
+    backgroundColor: surface,
+    boxShadow: raised,
+  },
+  black: { width: 17, height: 17, borderRadius: 9, backgroundColor: colors.Black },
+  plus: { fontSize: 20, color: muted, marginHorizontal: 4 },
+  actionText: { color: ink, fontSize: 17, fontWeight: '600' },
+  sunken: { boxShadow: inset, backgroundColor: '#e3eaf3' },
+  inspector: {
+    borderRadius: 20,
+    boxShadow: inset,
+    padding: 20,
+    gap: 10,
+    backgroundColor: surface,
+  },
+  link: { justifyContent: 'center', alignItems: 'center', minHeight: 44 },
+  code: { color: ink, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
+  failure: { textAlign: 'center', color: '#ab2134', fontSize: 15, fontWeight: '600' },
 });

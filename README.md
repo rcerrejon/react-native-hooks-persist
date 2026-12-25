@@ -109,7 +109,7 @@ npm ci
 npm start
 ```
 
-Open the project in a compatible Expo Go client, or run `npm run web` for the browser. Choose a number and a color, reload, and open **Storage inspector** to see the JSON for `globalStorage`. **Set 4 & Black** writes both fields at once. In development the inspector can also log the field count.
+Open the project in a compatible Expo Go client, or run `npm run web` for the browser. Choose a number and a color, reload, and tap the `</>` button to inspect the JSON for `globalStorage`. The two backspace buttons clear their respective fields. **4 + Black** writes both fields at once. In development the inspector can also log the field count.
 
 The demo installs a copy of the parent package with `file:..` and `install-links=true` to keep React resolution local to the app. Run `npm ci` in `demo/` again after changing the library.
 
