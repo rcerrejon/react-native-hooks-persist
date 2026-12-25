@@ -99,7 +99,21 @@ Each database occupies one storage key containing one JSON object. Group related
 
 Run `npm ci` and `npm test` at the repository root with Node.js 20 or newer. The suite exercises storage failures, concurrency, React hook lifecycle behavior, and the public TypeScript declarations.
 
-The original React Native 0.59 example is in [demo](demo/). It depends on the published library. To exercise a checkout in that app, run `npm pack` at the root and install the resulting tarball in `demo/`.
+### Run the demo
+
+The [Expo demo](demo/) uses the local library with React Native 0.88 and the AsyncStorage version bundled with Expo Go for SDK 58. Use Node.js 22.13+ on the 22.x line or Node.js 24.3+ on the 24.x line.
+
+```sh
+cd demo
+npm ci
+npm start
+```
+
+Open the project in a compatible Expo Go client, or run `npm run web` for the browser. Choose a number and a color, reload, and open **Storage inspector** to see the JSON for `globalStorage`. **Set 4 & Black** writes both fields at once. In development the inspector can also log the field count.
+
+The demo installs a copy of the parent package with `file:..` and `install-links=true` to keep React resolution local to the app. Run `npm ci` in `demo/` again after changing the library.
+
+Run `npm run typecheck` for TypeScript checks. To run the browser tests, install Chromium once with `npx playwright install chromium` and run `npm test` in `demo/`.
 
 <img src="demo/images/scrsht01.png" alt="Color and number selection in the demo app" height="400">
 

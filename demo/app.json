@@ -1,4 +1,11 @@
 {
-  "name": "demo",
-  "displayName": "demo"
+  "expo": {
+    "name": "Hooks Persist",
+    "slug": "hooks-persist-demo",
+    "version": "1.0.0",
+    "platforms": ["android", "ios", "web"],
+    "userInterfaceStyle": "light",
+    "android": { "package": "com.demo" },
+    "ios": { "bundleIdentifier": "org.reactjs.native.example.demo" }
+  }
 }
